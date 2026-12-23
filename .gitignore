@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+_site/
+.DS_Store
+Thumbs.db
+.cache/
+
+.github/workflows/update.yml
