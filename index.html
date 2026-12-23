@@ -99,6 +99,10 @@ h1{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:now
   text-overflow:ellipsis;cursor:pointer;
 }
 .select-wrap select:disabled{opacity:.6}
+.select-wrap.disc{flex:0 0 108px}
+.select-wrap.disc select{font-size:13px;padding:0 22px 0 9px}
+.select-wrap.disc select.on{border-color:var(--green-line);background:var(--green-bg);color:var(--green)}
+.select-wrap.disc.active::after{border-right-color:var(--green);border-bottom-color:var(--green)}
 .btn-reset{
   flex:0 0 auto;height:38px;padding:0 12px;border-radius:10px;
   border:1px solid var(--line-strong);background:var(--card);color:var(--text);
@@ -116,13 +120,12 @@ h1{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:now
 .size-chip-btn.on{background:var(--text);border-color:var(--text);color:var(--bg)}
 .size-chip-btn:active{transform:scale(.97)}
 .spacer{flex:1 1 auto}
-.toggle-btn,.sort-btn{
+.sort-btn{
   flex:0 0 auto;border:1px solid var(--line-strong);background:var(--card);color:var(--sub);
   border-radius:999px;height:28px;padding:0 10px;font-size:11.5px;font-weight:700;
   line-height:1;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;
 }
-.toggle-btn:active,.sort-btn:active{transform:scale(.97)}
-.toggle-btn.on{background:var(--green-bg);border-color:var(--green-line);color:var(--green)}
+.sort-btn:active{transform:scale(.97)}
 
 .search-row{margin-top:7px}
 .search-input{
@@ -301,6 +304,15 @@ h1{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:now
           <option value="">전체</option>
         </select>
       </div>
+      <div class="select-wrap disc" id="discWrap">
+        <select id="discSel" aria-label="할인율 필터">
+          <option value="0" selected>할인 전체</option>
+          <option value="30">30% 이상</option>
+          <option value="40">40% 이상</option>
+          <option value="50">50% 이상</option>
+          <option value="60">60% 이상</option>
+        </select>
+      </div>
       <button class="btn-reset" id="resetBtn" type="button">초기화</button>
     </div>
     <div class="size-row">
@@ -308,7 +320,6 @@ h1{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:now
       <button class="size-chip-btn" type="button" data-size="80" id="size80Btn">80</button>
       <button class="size-chip-btn" type="button" data-size="90" id="size90Btn">90</button>
       <span class="spacer"></span>
-      <button class="toggle-btn" id="discBtn" type="button" aria-pressed="false">할인 30%↑</button>
       <button class="sort-btn" id="sortBtn" type="button">할인율 높은순 ↕</button>
     </div>
     <div class="search-row">
@@ -349,7 +360,7 @@ h1{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:now
   }
 
   var state = {
-    data: null, brand: '', size: '', discOnly: false, query: '',
+    data: null, brand: '', size: '', disc: 0, query: '',
     sort: loadSort(), limit: PAGE_SIZE, loading: false, lastLoad: 0
   };
 
@@ -360,7 +371,8 @@ h1{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:now
     brand: document.getElementById('brandSel'),
     reset: document.getElementById('resetBtn'),
     sizeBtns: [].slice.call(document.querySelectorAll('.size-chip-btn')),
-    disc: document.getElementById('discBtn'),
+    disc: document.getElementById('discSel'),
+    discWrap: document.getElementById('discWrap'),
     sort: document.getElementById('sortBtn'),
     search: document.getElementById('searchInput'),
     status: document.getElementById('status'),
@@ -471,15 +483,17 @@ h1{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:now
     el.sizeBtns.forEach(function (b) {
       b.classList.toggle('on', (b.getAttribute('data-size') || '') === state.size);
     });
-    el.disc.classList.toggle('on', !!state.discOnly);
-    el.disc.setAttribute('aria-pressed', state.discOnly ? 'true' : 'false');
+    var dv = String(state.disc || 0);
+    if (el.disc.value !== dv) el.disc.value = dv;
+    el.disc.classList.toggle('on', state.disc > 0);
+    el.discWrap.classList.toggle('active', state.disc > 0);
     el.sort.textContent = SORT_LABEL[state.sort];
   }
 
   function match(p) {
     if (state.brand && p.brand !== state.brand) return false;
     if (state.size && (p.size_tags || []).indexOf(state.size) < 0) return false;
-    if (state.discOnly && !(p.discount != null && p.discount >= 30)) return false;
+    if (state.disc > 0 && !(p.discount != null && Number(p.discount) >= state.disc)) return false;
     if (state.query) {
       var q = state.query.toLowerCase();
       var hay = (String(p.name || '') + ' ' + brandNameOf(p) + ' ' + (p.sub_brand || '')).toLowerCase();
@@ -655,7 +669,7 @@ h1{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:now
 
     // ---- list ----
     if (visible.length) {
-      var filtered = (state.brand || state.size || state.discOnly || state.query);
+      var filtered = (state.brand || state.size || state.disc > 0 || state.query);
       html.push('<section class="section" id="sec-list">' +
         '<div class="list-head"><h2>👶 아기옷 세일 <span class="sub-cnt">' + visible.length + '개</span></h2>' +
         '<span class="sec-note">' + SORT_LABEL[state.sort].replace(' ↕', '') + '</span></div>' +
@@ -714,12 +728,13 @@ h1{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:now
   function resetAll() {
     state.brand = '';
     state.size = '';
-    state.discOnly = false;
+    state.disc = 0;
     state.query = '';
     state.sort = 'disc';
     state.limit = PAGE_SIZE;
     saveSort();
     el.brand.value = '';
+    el.disc.value = '0';
     el.search.value = '';
     if (state.data) { syncControls(); render(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -753,8 +768,9 @@ h1{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:now
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
-  el.disc.addEventListener('click', function () {
-    state.discOnly = !state.discOnly;
+  el.disc.addEventListener('change', function () {
+    var v = parseInt(el.disc.value, 10);
+    state.disc = (isNaN(v) || v < 0) ? 0 : v;
     state.limit = PAGE_SIZE;
     render();
   });

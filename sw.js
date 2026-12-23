@@ -3,7 +3,7 @@
  * - 페이지/정적 파일 : network-first for navigation, cache-first for others
  * - 외부 이미지/CDN 은 그대로 통과
  */
-var CACHE_NAME = 'baby-sale-pwa-v1';
+var CACHE_NAME = 'baby-sale-pwa-v2';
 var APP_SHELL = [
   './',
   './index.html',
