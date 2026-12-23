@@ -1,9 +1,9 @@
-/* 👶 선아베이비 PWA Service Worker
+/* 👶 디그샷 베이비 PWA Service Worker
  * - data.json : network-first (최신 데이터 우선, 오프라인일 때 캐시)
  * - 페이지/정적 파일 : network-first for navigation, cache-first for others
  * - 외부 이미지/CDN 은 그대로 통과
  */
-var CACHE_NAME = 'baby-sale-pwa-v4';
+var CACHE_NAME = 'baby-sale-pwa-v5';
 var APP_SHELL = [
   './',
   './index.html',
