@@ -1,9 +1,9 @@
-/* 👶 디그샷 베이비 PWA Service Worker (v8: 기본 정렬 최근 할인순 · v7: 사이즈 칩 최소 폭 확대 — 삼성 인터넷 강제 다크모드 반전 수정 · color-scheme 메타 · v6: 사이즈 칩 통일)
+/* 👶 디그샷 베이비 PWA Service Worker (v9: 특이사항 상단 '추가됨' 시각 한 줄 · v8: 기본 정렬 최근 할인순 · v7: 사이즈 칩 최소 폭 확대 — 삼성 인터넷 강제 다크모드 반전 수정 · color-scheme 메타 · v6: 사이즈 칩 통일)
  * - data.json : network-first (최신 데이터 우선, 오프라인일 때 캐시)
  * - 페이지/정적 파일 : network-first for navigation, cache-first for others
  * - 외부 이미지/CDN 은 그대로 통과
  */
-var CACHE_NAME = 'baby-sale-pwa-v8';
+var CACHE_NAME = 'baby-sale-pwa-v9';
 var APP_SHELL = [
   './',
   './index.html',
