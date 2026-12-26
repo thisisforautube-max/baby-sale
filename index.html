@@ -345,7 +345,7 @@ h1{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:now
       <button class="size-chip-btn" type="button" data-size="80" id="size80Btn">80</button>
       <button class="size-chip-btn" type="button" data-size="90" id="size90Btn">90</button>
       <span class="spacer"></span>
-      <button class="sort-btn" id="sortBtn" type="button">할인율 높은순 ↕</button>
+      <button class="sort-btn" id="sortBtn" type="button">최근 할인순 ↕</button>
     </div>
     <div class="search-row">
       <input class="search-input" id="searchInput" type="search" placeholder="상품명·브랜드 검색" autocomplete="off" aria-label="상품 검색">
@@ -369,16 +369,16 @@ h1{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:now
 (function () {
   'use strict';
 
-  var SORT_KEY = 'baby_sale_sort';
-  var SORT_ORDER = ['disc', 'low', 'high'];
-  var SORT_LABEL = { disc: '할인율 높은순 ↕', low: '가격 낮은순 ↕', high: '가격 높은순 ↕' };
+  var SORT_KEY = 'baby_sale_sort_v2';
+  var SORT_ORDER = ['recent', 'disc', 'low', 'high'];
+  var SORT_LABEL = { recent: '최근 할인순 ↕', disc: '할인율 높은순 ↕', low: '가격 낮은순 ↕', high: '가격 높은순 ↕' };
   var PAGE_SIZE = 60;
 
   function loadSort() {
     try {
       var v = sessionStorage.getItem(SORT_KEY);
-      return SORT_ORDER.indexOf(v) >= 0 ? v : 'disc';
-    } catch (e) { return 'disc'; }
+      return SORT_ORDER.indexOf(v) >= 0 ? v : 'recent';
+    } catch (e) { return 'recent'; }
   }
   function saveSort() {
     try { sessionStorage.setItem(SORT_KEY, state.sort); } catch (e) {}
@@ -540,6 +540,11 @@ h1{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:now
     }
     var da = (a.discount == null) ? -1 : a.discount;
     var db = (b.discount == null) ? -1 : b.discount;
+    if (state.sort === 'recent') {
+      var ca = a.sale_date || '', cb = b.sale_date || '';
+      if (!ca !== !cb) return ca ? -1 : 1;
+      if (ca !== cb) return ca < cb ? 1 : -1;
+    }
     if (da !== db) return db - da;
     if (a.price !== b.price) return a.price - b.price;
     return String(a.id).localeCompare(String(b.id));
@@ -777,7 +782,7 @@ h1{font-size:17px;font-weight:800;letter-spacing:-.02em;margin:0;white-space:now
     state.size = '';
     state.disc = 0;
     state.query = '';
-    state.sort = 'disc';
+    state.sort = 'recent';
     state.limit = PAGE_SIZE;
     saveSort();
     el.brand.value = '';

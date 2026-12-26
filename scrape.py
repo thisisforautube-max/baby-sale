@@ -138,6 +138,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     prev_snap = _load_json(prev_path)
     prev_products = snapshot_map(prev_snap)
     p_label = (prev_snap or {}).get("label") or ""
+    # 판매 시작·최근 인하 시각 추적용 직전 data.json (상품별 first_seen / last_drop_at 영구 보존)
+    old_data = _load_json(data_path)
+    old_track: Dict[str, Dict[str, Any]] = {
+        str(x.get("id")): x for x in (old_data or {}).get("products") or [] if isinstance(x, dict)
+    }
 
     only = [x.strip() for x in args.only.split(",") if x.strip()]
     products: List[Dict[str, Any]] = []
@@ -194,6 +199,23 @@ def main(argv: Optional[List[str]] = None) -> int:
         uniq_products.append(p)
     products = uniq_products
 
+    # 최초 발견(first_seen)·최근 가격 인하(last_drop_at) 시각 추적 — 같은 상품이면 기존 값 유지
+    stamp = now.strftime("%Y-%m-%d %H:%M")
+    for p in products:
+        op = old_track.get(p["id"]) or {}
+        fs = str(op.get("first_seen") or stamp)
+        ld = str(op.get("last_drop_at") or "")
+        oldp = op.get("price")
+        try:
+            oldp = int(oldp) if oldp is not None else None
+        except (TypeError, ValueError):
+            oldp = None
+        if oldp is not None and int(p["price"]) < oldp:
+            ld = stamp
+        p["first_seen"] = fs
+        p["last_drop_at"] = ld
+        p["sale_date"] = ld or fs
+
     # 정렬: 할인율 높은순 → 가격 낮은순 → id
     products.sort(key=lambda p: (
         0 if p.get("discount") is not None else 1,
@@ -239,6 +261,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         "new": len(sp_new),
         "drops": len(sp_drops),
         "gone": len(sp_gone),
+        "saleDateKnown": sum(1 for p in products if p.get("sale_date")),
     }
     payload = {
         "schema": 1,
